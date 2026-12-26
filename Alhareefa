@@ -1,0 +1,314 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحريفة ⚽</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(#e9f4ff,#dceaff);
+ color:#101b35;
+}
+header{
+ background:linear-gradient(135deg,#073d9e,#0878f9);
+ color:white;text-align:center;padding:15px;
+}
+.top{display:flex;justify-content:space-around;font-size:25px}
+.live{background:#0347b5;border-radius:30px;padding:12px}
+.hero{
+ background:linear-gradient(120deg,#092f76,#1685ee);
+ color:white;text-align:center;padding:30px 10px;
+ border-bottom:5px solid #51b900;
+}
+h1{font-size:48px;color:#ffcf00;
+ text-shadow:3px 4px #8b2100;margin:8px}
+.hero p{font-size:20px}
+.container{padding:12px;max-width:750px;margin:auto}
+.controls{display:flex;gap:7px;margin:12px 0}
+button{
+ border:0;border-radius:16px;padding:13px 10px;
+ font-weight:bold;font-size:16px;cursor:pointer;
+}
+.blue{background:#0875ed;color:white}
+.white{background:white;color:#111}
+.green{background:#13c900;color:white}
+.red{background:#e7192e;color:white}
+.purple{background:#9500e9;color:white}
+.orange{background:#ff9e00;color:white}
+input{
+ width:100%;padding:14px;margin:6px 0;
+ border:2px solid #d4deee;border-radius:13px;
+ font-size:16px;background:white;
+}
+.panel{
+ background:#fff;border-radius:20px;padding:15px;
+ margin:12px 0;box-shadow:0 3px 9px #0002;
+}
+.club{
+ background:white;border:2px solid #dce4ef;
+ border-radius:22px;margin:11px 0;padding:12px;
+ display:flex;align-items:center;justify-content:space-between;
+ gap:8px;box-shadow:0 3px 7px #0002;
+}
+.club.selected{border:3px solid #0875ed}
+.logo{
+ width:65px;height:65px;object-fit:contain;
+ border-radius:10px;font-size:35px;
+ display:flex;align-items:center;justify-content:center;
+ flex-shrink:0;
+}
+.info{flex:1;min-width:0}
+.name{font-size:19px;font-weight:bold;overflow-wrap:anywhere}
+.stars{color:#ffb900;font-size:21px}
+.score{font-size:23px;font-weight:bold}
+.actions{display:flex;gap:5px}
+.actions button{padding:9px;font-size:17px}
+.bottom{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:8px;margin-top:18px
+}
+.bottom button{min-height:90px;color:white}
+.status{
+ background:#078c22;color:white;border-radius:30px;
+ padding:14px;text-align:center;margin:18px auto;
+ font-weight:bold;width:fit-content;max-width:100%;
+}
+#file{display:none}
+small{color:#65748b}
+@media(max-width:400px){
+ h1{font-size:38px}
+ .name{font-size:16px}
+ .logo{width:48px;height:48px}
+ .controls button{font-size:13px;padding:10px 5px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="top">
+  <span onclick="alert('إعدادات الحريفة')">⚙️</span>
+  <span onclick="toggleSound()">🔊</span>
+  <span onclick="showStats()">📊</span>
+  <span onclick="showStats()">🏆</span>
+ </div>
+ <div class="live" onclick="alert('العرض المباشر')">🌍 🔴 العرض المباشر</div>
+</header>
+
+<div class="hero">
+ <h1>👑 الحريفة ⚽</h1>
+ <p>⭐ تحدي الأندية يبدأ هنا! ⭐</p>
+</div>
+
+<div class="container">
+
+<div class="controls">
+ <button class="blue" style="flex:1" onclick="showForm()">إضافة +</button>
+ <button class="white" style="flex:1" onclick="addWorld()">🌍 أندية العالم</button>
+</div>
+
+<div class="panel" id="form" style="display:none">
+ <h2 id="formTitle">إضافة نادي جديد ⚽</h2>
+ <input id="clubName" placeholder="اسم النادي">
+ <input id="clubScore" type="number" placeholder="النقاط" value="0">
+ <input id="clubStars" type="number" min="0" max="5" placeholder="عدد النجوم" value="1">
+ <label>شعار النادي من جهازك:</label>
+ <input id="clubLogo" type="file" accept="image/*">
+ <button class="green" style="width:100%" onclick="saveClub()">حفظ النادي ✓</button>
+ <button class="red" style="width:100%" onclick="closeForm()">إلغاء</button>
+</div>
+
+<h2>🏆 الأندية المشاركة</h2>
+<div id="clubs"></div>
+
+<div class="bottom">
+ <button class="purple" onclick="restoreBackup()">📥<br>استعادة النسخة الاحتياطية</button>
+ <button class="green" onclick="backup()">☁️<br>نسخ احتياطي لبيانات اللعبة</button>
+ <button class="red" onclick="deleteAll()">🗑️<br>حذف كل الأندية</button>
+ <button class="blue" onclick="showForm()">✏️<br>إضافة نادي جديد</button>
+</div>
+
+<div class="status" id="status">✓ تم حفظ البيانات تلقائياً</div>
+<input id="file" type="file" accept=".json" onchange="importBackup(event)">
+
+</div>
+
+<script>
+const KEY="alhareefa_clubs_v2";
+let clubs=JSON.parse(localStorage.getItem(KEY)||"[]");
+let editId=null;
+
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify(clubs));
+ document.getElementById("status").textContent="✓ تم حفظ البيانات بنجاح";
+}
+
+function showClubs(){
+ const area=document.getElementById("clubs");
+ area.innerHTML="";
+ clubs.sort((a,b)=>b.score-a.score);
+ clubs.forEach(c=>{
+  const div=document.createElement("div");
+  div.className="club";
+  let logo=document.createElement("div");
+  logo.className="logo";
+  if(c.logo){
+   let img=document.createElement("img");
+   img.src=c.logo;
+   img.style="width:100%;height:100%;object-fit:contain";
+   logo.appendChild(img);
+  }else{
+   logo.textContent="⚽";
+  }
+  let info=document.createElement("div");
+  info.className="info";
+  let name=document.createElement("div");
+  name.className="name";
+  name.textContent=c.name;
+  let stars=document.createElement("div");
+  stars.className="stars";
+  stars.textContent="⭐".repeat(Math.min(5,Math.max(0,c.stars)));
+  info.append(name,stars);
+  let score=document.createElement("div");
+  score.className="score";
+  score.textContent=c.score;
+  let actions=document.createElement("div");
+  actions.className="actions";
+  let edit=document.createElement("button");
+  edit.className="green";
+  edit.textContent="✏️";
+  edit.onclick=()=>editClub(c.id);
+  let del=document.createElement("button");
+  del.className="red";
+  del.textContent="🗑️";
+  del.onclick=()=>deleteClub(c.id);
+  actions.append(edit,del);
+  div.append(logo,info,score,actions);
+  area.appendChild(div);
+ });
+ if(!clubs.length) area.innerHTML="<div class='panel'>لا توجد أندية بعد. أضف ناديك الأول ⚽</div>";
+}
+
+function showForm(){
+ editId=null;
+ document.getElementById("formTitle").textContent="إضافة نادي جديد ⚽";
+ document.getElementById("clubName").value="";
+ document.getElementById("clubScore").value=0;
+ document.getElementById("clubStars").value=1;
+ document.getElementById("clubLogo").value="";
+ document.getElementById("form").style.display="block";
+ window.scrollTo(0,0);
+}
+function closeForm(){
+ document.getElementById("form").style.display="none";
+}
+
+function saveClub(){
+ let name=document.getElementById("clubName").value.trim();
+ let score=Number(document.getElementById("clubScore").value)||0;
+ let stars=Number(document.getElementById("clubStars").value)||0;
+ let file=document.getElementById("clubLogo").files[0];
+ if(!name){alert("اكتب اسم النادي");return;}
+ if(score<0||stars<0||stars>5){alert("راجع النقاط والنجوم");return;}
+
+ const finish=(logo)=>{
+  if(editId!==null){
+   let c=clubs.find(x=>x.id===editId);
+   if(c){c.name=name;c.score=score;c.stars=stars;if(logo)c.logo=logo;}
+  }else{
+   clubs.push({id:Date.now(),name,score,stars,logo:logo||""});
+  }
+  saveData();showClubs();closeForm();
+ };
+ if(file){
+  let reader=new FileReader();
+  reader.onload=()=>finish(reader.result);
+  reader.readAsDataURL(file);
+ }else finish("");
+}
+
+function editClub(id){
+ let c=clubs.find(x=>x.id===id);
+ if(!c)return;
+ editId=id;
+ document.getElementById("formTitle").textContent="تعديل النادي ✏️";
+ document.getElementById("clubName").value=c.name;
+ document.getElementById("clubScore").value=c.score;
+ document.getElementById("clubStars").value=c.stars;
+ document.getElementById("clubLogo").value="";
+ document.getElementById("form").style.display="block";
+ window.scrollTo(0,0);
+}
+
+function deleteClub(id){
+ if(!confirm("هل تريد حذف هذا النادي؟"))return;
+ clubs=clubs.filter(c=>c.id!==id);
+ saveData();showClubs();
+}
+
+function deleteAll(){
+ if(!confirm("هل أنت متأكد من حذف كل الأندية؟"))return;
+ clubs=[];
+ saveData();showClubs();
+}
+
+function addWorld(){
+ const list=["الأهلي المصري","الزمالك المصري","برشلونة","ريال مدريد","ليفربول","مانشستر سيتي","مانشستر يونايتد","بايرن ميونخ","الهلال السعودي","الاتحاد السعودي"];
+ let name=prompt("اكتب اسم النادي الذي تريد إضافته:\n"+list.join(" - "));
+ if(!name)return;
+ if(clubs.some(c=>c.name===name.trim())){
+  alert("النادي موجود بالفعل");return;
+ }
+ clubs.push({id:Date.now(),name:name.trim(),score:0,stars:1,logo:""});
+ saveData();showClubs();
+}
+
+function backup(){
+ const blob=new Blob([JSON.stringify(clubs,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="AlHareefa-Backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+
+function restoreBackup(){
+ document.getElementById("file").click();
+}
+
+function importBackup(e){
+ const f=e.target.files[0];
+ if(!f)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!Array.isArray(data))throw Error();
+   if(!confirm("سيتم استبدال الأندية الحالية بالنسخة الاحتياطية. متابعة؟"))return;
+   clubs=data;
+   saveData();showClubs();
+   alert("تم استرجاع البيانات بنجاح");
+  }catch(err){alert("ملف النسخة الاحتياطية غير صالح");}
+  e.target.value="";
+ };
+ reader.readAsText(f);
+}
+
+function showStats(){
+ let total=clubs.length;
+ let points=clubs.reduce((s,c)=>s+c.score,0);
+ alert("🏆 إحصائيات الحريفة\nعدد الأندية: "+total+"\nإجمالي النقاط: "+points);
+}
+
+function toggleSound(){
+ alert("إعداد الصوت");
+}
+
+showClubs();
+</script>
+</body>
+</html>
